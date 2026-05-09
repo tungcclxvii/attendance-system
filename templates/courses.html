@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý Học phần - Attendance System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background: #f5f6fa; min-height: 100vh; }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        .course-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        .course-card:hover {
+            transform: translateY(-3px);
+        }
+        .badge-sessions {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .warning-badge {
+            background: #dc3545;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="mb-0">Quản lý học phần</h5>
+        </div>
+        <a href="/dashboard" class="btn btn-outline-light btn-sm">
+            <i class="fas fa-arrow-left me-1"></i>Dashboard
+        </a>
+    </div>
+
+    <div class="container">
+        <!-- Actions -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4>Danh sách học phần</h4>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createCourseModal">
+                <i class="fas fa-plus me-1"></i>Tạo học phần mới
+            </button>
+        </div>
+
+        <!-- Courses Grid -->
+        <div class="row g-4" id="coursesGrid">
+            <div class="col-12 text-center text-muted">
+                <i class="fas fa-spinner fa-spin me-2"></i>Đang tải...
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Course Modal -->
+    <div class="modal fade" id="createCourseModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-plus-circle me-2"></i>Tạo học phần mới</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="createCourseForm">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Mã học phần *</label>
+                            <input type="text" class="form-control" name="course_code" placeholder="VD: INT1234" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Tên học phần *</label>
+                            <input type="text" class="form-control" name="course_name" placeholder="VD: Lập trình Python" required>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Số buổi học</label>
+                                <input type="number" class="form-control" name="total_sessions" value="15" min="1" max="50">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Học kỳ</label>
+                                <input type="text" class="form-control" name="semester" placeholder="VD: HK1 2024-2025">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">Tạo học phần</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Course Detail Modal -->
+    <div class="modal fade" id="courseDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="courseDetailTitle">Chi tiết học phần</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Tabs -->
+                    <ul class="nav nav-tabs mb-3" role="tablist">
+                        <li class="nav-item">
+                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabStudents">
+                                <i class="fas fa-users me-1"></i>Sinh viên
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSessions">
+                                <i class="fas fa-calendar me-1"></i>Buổi học
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabStats">
+                                <i class="fas fa-chart-bar me-1"></i>Thống kê
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabWarnings">
+                                <i class="fas fa-exclamation-triangle me-1"></i>Cảnh báo
+                                <span class="badge bg-danger ms-1" id="warningsCount">0</span>
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <!-- Tab Sinh viên -->
+                        <div class="tab-pane fade show active" id="tabStudents">
+                            <div class="d-flex justify-content-between mb-3">
+                                <span id="studentCount" class="text-muted">0 sinh viên</span>
+                                <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+                                    <i class="fas fa-user-plus me-1"></i>Thêm sinh viên
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>STT</th>
+                                            <th>Mã SV</th>
+                                            <th>Họ tên</th>
+                                            <th>Lớp</th>
+                                            <th>Có mặt</th>
+                                            <th>Vắng</th>
+                                            <th>Tỷ lệ vắng</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="courseStudentsList"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Tab Buổi học -->
+                        <div class="tab-pane fade" id="tabSessions">
+                            <div class="d-flex justify-content-between mb-3">
+                                <span id="sessionCount" class="text-muted">0 buổi học</span>
+                                <button class="btn btn-sm btn-primary" onclick="createSession()">
+                                    <i class="fas fa-plus me-1"></i>Tạo buổi học mới
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Buổi</th>
+                                            <th>Ngày</th>
+                                            <th>Chủ đề</th>
+                                            <th>Có mặt</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="sessionsList"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Tab Thống kê -->
+                        <div class="tab-pane fade" id="tabStats">
+                            <div id="statsContent">Đang tải...</div>
+                        </div>
+
+                        <!-- Tab Cảnh báo -->
+                        <div class="tab-pane fade" id="tabWarnings">
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Sinh viên vắng quá <strong>30%</strong> số buổi sẽ bị cảnh báo
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-danger">
+                                        <tr>
+                                            <th>Mã SV</th>
+                                            <th>Họ tên</th>
+                                            <th>Có mặt</th>
+                                            <th>Vắng</th>
+                                            <th>Tỷ lệ vắng</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="warningsList"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Student to Course Modal -->
+    <div class="modal fade" id="addStudentModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="fas fa-user-plus me-2"></i>Thêm sinh viên vào học phần</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <input type="text" class="form-control" id="searchStudent" placeholder="Tìm kiếm sinh viên...">
+                    </div>
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-hover">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th><input type="checkbox" id="selectAll"></th>
+                                    <th>Mã SV</th>
+                                    <th>Họ tên</th>
+                                    <th>Lớp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="allStudentsList"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <span id="selectedCount" class="me-auto text-muted">Đã chọn: 0</span>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-success" onclick="enrollSelectedStudents()">
+                        Thêm vào học phần
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentCourseId = null;
+        let courseDetailModal = null;
+
+        // Load courses on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCourses();
+            // Khởi tạo modal một lần duy nhất
+            courseDetailModal = new bootstrap.Modal(document.getElementById('courseDetailModal'));
+        });
+
+        async function loadCourses() {
+            try {
+                const res = await fetch('/api/courses');
+                const data = await res.json();
+                
+                const grid = document.getElementById('coursesGrid');
+                
+                if (data.courses.length === 0) {
+                    grid.innerHTML = `
+                        <div class="col-12 text-center py-5">
+                            <i class="fas fa-book fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">Chưa có học phần nào</p>
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createCourseModal">
+                                Tạo học phần đầu tiên
+                            </button>
+                        </div>
+                    `;
+                    return;
+                }
+
+                grid.innerHTML = data.courses.map(course => `
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card course-card h-100" onclick="openCourseDetail(${course.id})">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <span class="badge bg-primary mb-2">${course.course_code}</span>
+                                        <h5 class="card-title">${course.course_name}</h5>
+                                    </div>
+                                    <span class="badge badge-sessions">${course.total_sessions} buổi</span>
+                                </div>
+                                <p class="card-text text-muted small">
+                                    <i class="fas fa-user me-1"></i>${course.teacher_name || 'Chưa phân công'}<br>
+                                    <i class="fas fa-calendar me-1"></i>${course.semester || 'Chưa xác định'}
+                                </p>
+                            </div>
+                            <div class="card-footer bg-transparent">
+                                <small class="text-muted">Click để xem chi tiết</small>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error('Load courses error:', err);
+            }
+        }
+
+        // Create course
+        document.getElementById('createCourseForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            
+            try {
+                const res = await fetch('/api/courses', { method: 'POST', body: formData });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    alert('' + data.message);
+                    bootstrap.Modal.getInstance(document.getElementById('createCourseModal')).hide();
+                    e.target.reset();
+                    loadCourses();
+                } else {
+                    alert('' + data.error);
+                }
+            } catch (err) {
+                alert('Lỗi: ' + err.message);
+            }
+        });
+
+        // Open course detail - chỉ load data, không tạo modal mới
+        async function openCourseDetail(courseId) {
+            currentCourseId = courseId;
+            
+            try {
+                const res = await fetch(`/api/course/${courseId}/stats`);
+                const data = await res.json();
+                
+                // Cập nhật nội dung modal
+                updateCourseDetailContent(data);
+                
+                // Load sessions
+                loadSessions(courseId);
+
+                // Hiển thị modal (sử dụng instance đã tạo)
+                courseDetailModal.show();
+            } catch (err) {
+                alert('Lỗi: ' + err.message);
+            }
+        }
+
+        // Hàm riêng để cập nhật nội dung modal (không mở/đóng modal)
+        function updateCourseDetailContent(data) {
+            document.getElementById('courseDetailTitle').innerHTML = `
+                <span class="badge bg-light text-dark me-2">${data.course.course_code}</span>
+                ${data.course.course_name}
+            `;
+            
+            // Load students tab
+            const tbody = document.getElementById('courseStudentsList');
+            document.getElementById('studentCount').textContent = `${data.students.length} sinh viên`;
+            
+            tbody.innerHTML = data.students.map((s, i) => `
+                <tr class="${s.is_warning ? 'table-danger' : ''}">
+                    <td>${i + 1}</td>
+                    <td>${s.student_code || '-'}</td>
+                    <td>
+                        ${s.name}
+                        ${s.is_warning ? '<i class="fas fa-exclamation-triangle text-danger ms-1" title="Cảnh báo"></i>' : ''}
+                    </td>
+                    <td>-</td>
+                    <td><span class="badge bg-success">${s.present}</span></td>
+                    <td><span class="badge bg-danger">${s.absent}</span></td>
+                    <td>
+                        <span class="badge ${s.is_warning ? 'bg-danger' : 'bg-secondary'}">
+                            ${s.absence_rate}%
+                        </span>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-danger" onclick="event.stopPropagation(); removeStudent(${s.student_id})">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('') || '<tr><td colspan="8" class="text-center text-muted">Chưa có sinh viên</td></tr>';
+
+            // Load warnings
+            const warnings = data.students.filter(s => s.is_warning);
+            document.getElementById('warningsCount').textContent = warnings.length;
+            document.getElementById('warningsList').innerHTML = warnings.map(s => `
+                <tr>
+                    <td>${s.student_code || '-'}</td>
+                    <td>${s.name}</td>
+                    <td>${s.present}/${s.total}</td>
+                    <td>${s.absent}</td>
+                    <td><span class="badge bg-danger">${s.absence_rate}%</span></td>
+                </tr>
+            `).join('') || '<tr><td colspan="5" class="text-center text-success">Không có sinh viên bị cảnh báo</td></tr>';
+
+            // Stats content
+            document.getElementById('statsContent').innerHTML = `
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body">
+                                <h3>${data.stats.total_students}</h3>
+                                <small>Sinh viên</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body">
+                                <h3>${data.stats.total_sessions_created}</h3>
+                                <small>Buổi học</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-info text-white">
+                            <div class="card-body">
+                                <h3>${data.course.total_sessions}</h3>
+                                <small>Tổng buổi</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-danger text-white">
+                            <div class="card-body">
+                                <h3>${data.stats.warnings_count}</h3>
+                                <small>Cảnh báo</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Hàm refresh data mà không đóng/mở modal
+        async function refreshCourseData(courseId) {
+            try {
+                const res = await fetch(`/api/course/${courseId}/stats`);
+                const data = await res.json();
+                updateCourseDetailContent(data);
+                loadSessions(courseId);
+            } catch (err) {
+                console.error('Refresh error:', err);
+            }
+        }
+
+        async function loadSessions(courseId) {
+            try {
+                const res = await fetch(`/api/sessions?course_id=${courseId}`);
+                const data = await res.json();
+                
+                document.getElementById('sessionCount').textContent = `${data.sessions.length} buổi học`;
+                document.getElementById('sessionsList').innerHTML = data.sessions.map(s => `
+                    <tr>
+                        <td><strong>Buổi ${s.session_number}</strong></td>
+                        <td>${s.session_date}</td>
+                        <td>${s.topic || '-'}</td>
+                        <td>-</td>
+                        <td>
+                            <a href="/mark_attendance?session_id=${s.id}" class="btn btn-sm btn-primary">
+                                <i class="fas fa-clipboard-check"></i> Điểm danh
+                            </a>
+                        </td>
+                    </tr>
+                `).join('') || '<tr><td colspan="5" class="text-center text-muted">Chưa có buổi học</td></tr>';
+            } catch (err) {
+                console.error('Load sessions error:', err);
+            }
+        }
+
+        async function createSession() {
+            const topic = prompt('Chủ đề buổi học (có thể bỏ trống):');
+            if (topic === null) return; // User nhấn Cancel
+            
+            const formData = new FormData();
+            formData.append('course_id', currentCourseId);
+            formData.append('topic', topic || '');
+            formData.append('session_date', new Date().toISOString().split('T')[0]);
+            
+            try {
+                const res = await fetch('/api/sessions', { method: 'POST', body: formData });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    alert('' + data.message);
+                    // CHỈ refresh data, KHÔNG gọi openCourseDetail
+                    refreshCourseData(currentCourseId);
+                } else {
+                    alert('' + data.error);
+                }
+            } catch (err) {
+                alert('Lỗi: ' + err.message);
+            }
+        }
+
+        // Add student modal - load students not yet enrolled
+        document.getElementById('addStudentModal').addEventListener('show.bs.modal', async () => {
+            try {
+                const [allRes, courseRes] = await Promise.all([
+                    fetch('/api/students'),
+                    fetch(`/api/course/${currentCourseId}/stats`)
+                ]);
+                const allData = await allRes.json();
+                const courseData = await courseRes.json();
+
+                const enrolledIds = new Set(courseData.students.map(s => s.student_id));
+                const available = allData.students.filter(s => !enrolledIds.has(s.id));
+
+                document.getElementById('allStudentsList').innerHTML = available.map(s => `
+                    <tr>
+                        <td><input type="checkbox" class="student-checkbox" value="${s.id}"></td>
+                        <td>${s.student_code || '-'}</td>
+                        <td>${s.name}</td>
+                        <td>${s.class_name || '-'}</td>
+                    </tr>
+                `).join('') || '<tr><td colspan="4" class="text-center">Không có sinh viên mới để thêm</td></tr>';
+            } catch (err) {
+                console.error(err);
+            }
+        });
+
+        // Select all checkbox
+        document.getElementById('selectAll').addEventListener('change', function() {
+            document.querySelectorAll('.student-checkbox').forEach(cb => cb.checked = this.checked);
+            updateSelectedCount();
+        });
+
+        document.addEventListener('change', function(e) {
+            if (e.target.classList.contains('student-checkbox')) {
+                updateSelectedCount();
+            }
+        });
+
+        function updateSelectedCount() {
+            const count = document.querySelectorAll('.student-checkbox:checked').length;
+            document.getElementById('selectedCount').textContent = `Đã chọn: ${count}`;
+        }
+
+        async function enrollSelectedStudents() {
+            const checkboxes = document.querySelectorAll('.student-checkbox:checked');
+            if (checkboxes.length === 0) {
+                alert('Vui lòng chọn sinh viên');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('course_id', currentCourseId);
+            checkboxes.forEach(cb => formData.append('student_ids[]', cb.value));
+
+            try {
+                const res = await fetch('/api/enrollments', { method: 'POST', body: formData });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    alert(' ' + data.message);
+                    bootstrap.Modal.getInstance(document.getElementById('addStudentModal')).hide();
+                    // CHỈ refresh data, KHÔNG gọi openCourseDetail
+                    refreshCourseData(currentCourseId);
+                } else {
+                    alert(' ' + data.error);
+                }
+            } catch (err) {
+                alert('Lỗi: ' + err.message);
+            }
+        }
+
+        async function removeStudent(studentId) {
+            if (!confirm('Xóa sinh viên khỏi học phần?')) return;
+            
+            try {
+                const res = await fetch(`/api/enrollments/${currentCourseId}/${studentId}`, { method: 'DELETE' });
+                if (res.ok) {
+                    // CHỈ refresh data, KHÔNG gọi openCourseDetail
+                    refreshCourseData(currentCourseId);
+                }
+            } catch (err) {
+                alert('Lỗi: ' + err.message);
+            }
+        }
+
+        // Search student
+        document.getElementById('searchStudent').addEventListener('input', function() {
+            const search = this.value.toLowerCase();
+            document.querySelectorAll('#allStudentsList tr').forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(search) ? '' : 'none';
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard - Điểm danh sinh viên</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: url("/static/images/bg.png") center/cover no-repeat;
+      background-color: #1a1a2e;
+    }
+
+    .right-panel {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem;
+      background: rgba(255,255,255,0.1);
+      overflow-y: auto;
+      min-height: 100vh;
+    }
+
+    .nav-gradient {
+      background: linear-gradient(90deg, #0f172a, #3b82f6);
+      margin-bottom: 1.5rem;
+      border-radius: 0.75rem;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(6px);
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      transition: transform 0.2s ease;
+    }
+    .glass-card:hover { transform: translateY(-3px); }
+
+    .progress {
+      background-color: #e9ecef;
+      border-radius: 10px;
+    }
+    .progress-bar {
+      background: linear-gradient(90deg, #3b82f6, #0ea5e9);
+      font-weight: 600;
+    }
+
+    .alert-info-custom {
+      background: rgba(255, 255, 255, 0.95);
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .stat-card {
+      text-align: center;
+      padding: 20px;
+    }
+    .stat-card .stat-value {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #3b82f6;
+    }
+    .stat-card .stat-label {
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    .table-container {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .warning-badge {
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    @media (max-width: 992px) {
+      body { justify-content: center; }
+      .right-panel { max-width: 95vw; padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="right-panel">
+    <!-- User Info Alert -->
+    <div class="alert alert-info-custom mb-4">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          Xin chào <strong>{{ user.username }}</strong> 
+          <span class="badge bg-primary ms-2">{{ user.role|upper }}</span>
+        </div>
+        <a href="/logout" class="btn btn-sm btn-outline-danger">Đăng xuất</a>
+      </div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark nav-gradient shadow-sm px-3">
+      <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="/dashboard">Điểm danh sinh viên</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-light" href="/courses">Học phần</a>
+            <a class="btn btn-outline-light" href="/add_student">Thêm sinh viên</a>
+            <a class="btn btn-outline-light" href="/mark_attendance">Điểm danh</a>
+            <a class="btn btn-outline-light" href="/attendance_record">Lịch sử</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Dashboard Content -->
+    <div class="container-fluid px-0">
+      <div class="row g-4">
+        <!-- Left Column - Quick Actions & Stats -->
+        <div class="col-lg-4">
+          <!-- Quick Actions Card -->
+          <div class="card p-3 shadow-sm glass-card mb-4">
+            <h5>Quick Actions</h5>
+            <p class="small text-muted">Quản lý học phần, sinh viên và điểm danh.</p>
+            <div class="d-grid gap-2">
+              <a class="btn btn-primary" href="/courses">Quản lý học phần</a>
+              <a class="btn btn-info text-white" href="/add_student">Thêm sinh viên</a>
+              <a class="btn btn-success" href="/mark_attendance">Điểm danh</a>
+              <a class="btn btn-warning" href="/attendance_record">Lịch sử điểm danh</a>
+              <a class="btn btn-outline-secondary" href="/download_csv">Download CSV</a>
+            </div>
+          </div>
+
+          <!-- Statistics Card -->
+          <div class="card p-3 shadow-sm glass-card">
+            <h5>Thống kê</h5>
+            <div class="row mt-3">
+              <div class="col-6 stat-card">
+                <div class="stat-value" id="totalStudents">0</div>
+                <div class="stat-label">Sinh viên</div>
+              </div>
+              <div class="col-6 stat-card">
+                <div class="stat-value" id="totalCourses">0</div>
+                <div class="stat-label">Học phần</div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-6 stat-card">
+                <div class="stat-value text-danger" id="totalWarnings">0</div>
+                <div class="stat-label">Cảnh báo</div>
+              </div>
+              <div class="col-6 stat-card">
+                <div class="stat-value" id="todayAttendance">0</div>
+                <div class="stat-label">Hôm nay</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column - Train Model & Warnings -->
+        <div class="col-lg-8">
+          <!-- Train Model Card -->
+          <div class="card p-3 shadow-sm glass-card">
+            <div class="d-flex justify-content-between align-items-center">
+              <h5 class="mb-0">Train Model</h5>
+              {% if user.role == 'admin' %}
+              <button id="trainBtn" class="btn btn-outline-primary" onclick="trainModel()">
+                Start Training
+              </button>
+              {% else %}
+              <span class="badge bg-secondary">Chỉ Admin</span>
+              {% endif %}
+            </div>
+            <div class="mt-3">
+              <div class="progress" style="height:28px;">
+                <div id="trainProgress" class="progress-bar" style="width:0%">0%</div>
+              </div>
+              <div id="trainMsg" class="mt-2 text-muted small">Model chưa được train.</div>
+            </div>
+          </div>
+
+          <!-- Warnings Card -->
+          <div class="card p-3 shadow-sm mt-4 glass-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="mb-0">
+                <span class="text-danger">⚠</span> Cảnh báo vắng >30%
+              </h5>
+              <span class="badge bg-danger warning-badge" id="warningCount">0</span>
+            </div>
+            <div class="table-container" style="max-height: 200px;">
+              <table class="table table-sm table-hover mb-0">
+                <thead class="table-danger">
+                  <tr>
+                    <th>Sinh viên</th>
+                    <th>Học phần</th>
+                    <th>Tỷ lệ vắng</th>
+                  </tr>
+                </thead>
+                <tbody id="warningsBody">
+                  <tr><td colspan="3" class="text-center text-muted">Đang tải...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Courses Card -->
+          <div class="card p-3 shadow-sm mt-4 glass-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="mb-0">Học phần</h5>
+              <a href="/courses" class="btn btn-sm btn-primary">Quản lý</a>
+            </div>
+            <div class="row g-2" id="coursesContainer">
+              <div class="col-12 text-center text-muted py-3">Đang tải...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Students Table -->
+      <div class="row mt-4">
+        <div class="col-12">
+          <div class="card p-3 shadow-sm glass-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="mb-0">Danh sách sinh viên</h5>
+              <a href="/add_student" class="btn btn-sm btn-primary">Thêm mới</a>
+            </div>
+            <div class="table-container">
+              <table class="table table-hover" id="studentsTable">
+                <thead class="table-light">
+                  <tr>
+                    <th>ID</th>
+                    <th>Họ tên</th>
+                    <th>Mã SV</th>
+                    <th>Lớp</th>
+                    {% if user.role == 'admin' %}
+                    <th>Actions</th>
+                    {% endif %}
+                  </tr>
+                </thead>
+                <tbody id="studentsBody">
+                  <tr><td colspan="5" class="text-center text-muted">Đang tải...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% if user.role == 'admin' %}
+      <!-- Users Table (Admin only) -->
+      <div class="row mt-4">
+        <div class="col-12">
+          <div class="card p-3 shadow-sm glass-card">
+            <h5 class="mb-3">Quản lý Users</h5>
+            <div class="table-container">
+              <table class="table table-hover" id="usersTable">
+                <thead class="table-light">
+                  <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usersBody">
+                  <tr><td colspan="5" class="text-center text-muted">Đang tải...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const isAdmin = {% if user.role == 'admin' %}true{% else %}false{% endif %};
+
+    // Load all data on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      loadStats();
+      loadStudents();
+      loadCourses();
+      loadWarnings();
+      loadTrainStatus();
+      if (isAdmin) {
+        loadUsers();
+      }
+    });
+
+    // Load stats
+    async function loadStats() {
+      try {
+        const res = await fetch('/dashboard_stats');
+        const data = await res.json();
+        document.getElementById('totalStudents').textContent = data.total_students;
+        document.getElementById('totalCourses').textContent = data.total_courses;
+        document.getElementById('todayAttendance').textContent = data.today_attendance;
+      } catch (err) {
+        console.error('Error loading stats:', err);
+      }
+    }
+
+    // Load students
+    async function loadStudents() {
+      try {
+        const response = await fetch('/api/students');
+        const data = await response.json();
+        
+        const tbody = document.getElementById('studentsBody');
+        if (data.students.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Chưa có sinh viên nào</td></tr>';
+          return;
+        }
+        
+        tbody.innerHTML = data.students.map(student => `
+          <tr>
+            <td>${student.id}</td>
+            <td><strong>${student.name}</strong></td>
+            <td>${student.student_code || '-'}</td>
+            <td>${student.class_name || '-'}</td>
+            ${isAdmin ? `<td><button class="btn btn-sm btn-outline-danger" onclick="deleteStudent(${student.id})">Xóa</button></td>` : ''}
+          </tr>
+        `).join('');
+      } catch (error) {
+        console.error('Error loading students:', error);
+      }
+    }
+
+    // Load courses
+    async function loadCourses() {
+      try {
+        const res = await fetch('/api/courses');
+        const data = await res.json();
+        
+        const container = document.getElementById('coursesContainer');
+        if (data.courses.length === 0) {
+          container.innerHTML = '<div class="col-12 text-center text-muted py-3">Chưa có học phần. <a href="/courses">Tạo mới</a></div>';
+          return;
+        }
+        
+        container.innerHTML = data.courses.slice(0, 4).map(c => `
+          <div class="col-md-6">
+            <div class="border rounded p-2 bg-light">
+              <span class="badge bg-primary">${c.course_code}</span>
+              <strong class="ms-2">${c.course_name}</strong>
+              <small class="text-muted d-block">${c.semester || 'N/A'} • ${c.total_sessions} buổi</small>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error('Error loading courses:', err);
+      }
+    }
+
+    // Load warnings
+    async function loadWarnings() {
+      try {
+        const res = await fetch('/api/warnings');
+        const data = await res.json();
+        
+        document.getElementById('totalWarnings').textContent = data.warnings.length;
+        document.getElementById('warningCount').textContent = data.warnings.length;
+        
+        const tbody = document.getElementById('warningsBody');
+        if (data.warnings.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="3" class="text-center text-success">Không có cảnh báo</td></tr>';
+          return;
+        }
+        
+        tbody.innerHTML = data.warnings.slice(0, 5).map(w => `
+          <tr>
+            <td><strong>${w.name}</strong><br><small class="text-muted">${w.student_code || ''}</small></td>
+            <td>${w.course_code}</td>
+            <td><span class="badge bg-danger">${w.absence_rate}%</span></td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error('Error loading warnings:', err);
+      }
+    }
+
+    // Load users (admin only)
+    async function loadUsers() {
+      try {
+        const response = await fetch('/users');
+        const data = await response.json();
+        
+        const tbody = document.getElementById('usersBody');
+        tbody.innerHTML = data.users.map(user => {
+          const isCurrent = user.username === '{{ user.username }}';
+          return `
+            <tr>
+              <td>${user.id}</td>
+              <td>${user.username} ${isCurrent ? '<span class="badge bg-info">You</span>' : ''}</td>
+              <td>${user.email}</td>
+              <td><span class="badge ${user.role === 'admin' ? 'bg-warning text-dark' : 'bg-secondary'}">${user.role}</span></td>
+              <td>${!isCurrent ? `<button class="btn btn-sm btn-outline-danger" onclick="deleteUser(${user.id})">Xóa</button>` : '-'}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (error) {
+        console.error('Error loading users:', error);
+      }
+    }
+
+    // Load train status
+    async function loadTrainStatus() {
+      try {
+        const response = await fetch('/train_status');
+        const data = await response.json();
+        
+        document.getElementById('trainProgress').style.width = data.progress + '%';
+        document.getElementById('trainProgress').textContent = data.progress + '%';
+        document.getElementById('trainMsg').textContent = data.message;
+      } catch (error) {
+        console.error('Error loading train status:', error);
+      }
+    }
+
+    // Train model
+    async function trainModel() {
+      if (!confirm('Bắt đầu training model?')) return;
+      
+      document.getElementById('trainBtn').disabled = true;
+      document.getElementById('trainBtn').textContent = 'Đang train...';
+      
+      try {
+        const response = await fetch('/train_model');
+        const data = await response.json();
+        
+        if (data.status === 'started' || data.status === 'already_running') {
+          const interval = setInterval(async () => {
+            const statusRes = await fetch('/train_status');
+            const status = await statusRes.json();
+            
+            document.getElementById('trainProgress').style.width = status.progress + '%';
+            document.getElementById('trainProgress').textContent = status.progress + '%';
+            document.getElementById('trainMsg').textContent = status.message;
+            
+            if (status.progress === 100 || !status.running) {
+              clearInterval(interval);
+              document.getElementById('trainBtn').disabled = false;
+              document.getElementById('trainBtn').textContent = 'Start Training';
+              alert('Training hoàn tất!');
+            }
+          }, 1000);
+        }
+      } catch (error) {
+        alert('Lỗi khi train model');
+        document.getElementById('trainBtn').disabled = false;
+        document.getElementById('trainBtn').textContent = 'Start Training';
+      }
+    }
+
+    // Delete student
+    async function deleteStudent(id) {
+      if (!confirm('Bạn có chắc muốn xóa sinh viên này?')) return;
+      try {
+        const response = await fetch(`/students/${id}`, { method: 'DELETE' });
+        if (response.ok) {
+          alert('Đã xóa sinh viên');
+          loadStudents();
+          loadStats();
+        }
+      } catch (error) {
+        alert('Lỗi khi xóa');
+      }
+    }
+
+    // Delete user
+    async function deleteUser(id) {
+      if (!confirm('Bạn có chắc muốn xóa user này?')) return;
+      try {
+        const response = await fetch(`/users/${id}`, { method: 'DELETE' });
+        if (response.ok) {
+          alert('Đã xóa user');
+          loadUsers();
+        }
+      } catch (error) {
+        alert('Lỗi khi xóa');
+      }
+    }
+  </script>
+</body>
+</html>

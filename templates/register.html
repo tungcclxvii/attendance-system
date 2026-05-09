@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đăng ký - Attendance System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #e0e5ec 0%, #f5f7fa 50%, #e8f4f8 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+        }
+
+        .register-container {
+            position: relative;
+            width: 100%;
+            max-width: 420px;
+        }
+
+        .register-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            padding: 40px 35px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: #f5f5f5;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            color: #666;
+            text-decoration: none;
+        }
+
+        .close-btn:hover {
+            background: #eee;
+            color: #333;
+        }
+
+        .logo {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .register-title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+        }
+
+        .register-subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        .social-btn {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 14px 20px;
+            border: 1px solid #e5e5e5;
+            border-radius: 50px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 12px;
+            font-size: 15px;
+            color: #333;
+        }
+
+        .social-btn:hover {
+            background: #f9f9f9;
+            border-color: #ddd;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .social-btn .icon {
+            width: 24px;
+            height: 24px;
+            margin-right: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .social-btn .text {
+            flex: 1;
+            text-align: center;
+            margin-right: 24px;
+        }
+
+        .social-btn.google .icon { color: #4285f4; }
+        .social-btn.facebook .icon { color: #1877f2; }
+        .social-btn.github .icon { color: #333; }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 25px 0;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #e5e5e5;
+        }
+
+        .divider span {
+            padding: 0 15px;
+            color: #999;
+            font-size: 13px;
+        }
+
+        .form-group {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .form-group .form-control {
+            border-radius: 12px;
+            border: 1px solid #e5e5e5;
+            padding: 14px 16px;
+            font-size: 15px;
+            width: 100%;
+            transition: all 0.2s;
+        }
+
+        .form-group .form-control:focus {
+            border-color: #28a745;
+            box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.1);
+            outline: none;
+        }
+
+        .form-group .form-control.is-invalid {
+            border-color: #dc3545;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .form-group .form-select {
+            border-radius: 12px;
+            border: 1px solid #e5e5e5;
+            padding: 14px 16px;
+            font-size: 15px;
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .form-group .form-select:focus {
+            border-color: #28a745;
+            box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.1);
+            outline: none;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 15px;
+            top: 42px;
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .password-toggle:hover {
+            color: #666;
+        }
+
+        .btn-register {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn-register:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(40, 167, 69, 0.3);
+        }
+
+        .btn-register:active {
+            transform: translateY(0);
+        }
+
+        .btn-register:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .footer-links {
+            text-align: center;
+            margin-top: 25px;
+        }
+
+        .footer-links p {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 0;
+        }
+
+        .footer-links a {
+            color: #28a745;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .footer-links a:hover {
+            text-decoration: underline;
+        }
+
+        .terms {
+            text-align: center;
+            font-size: 12px;
+            color: #999;
+            margin-top: 20px;
+            line-height: 1.6;
+        }
+
+        .terms a {
+            color: #666;
+            text-decoration: underline;
+        }
+
+        .alert {
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .password-requirements {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .password-requirements.valid {
+            color: #28a745;
+        }
+
+        .password-requirements.invalid {
+            color: #dc3545;
+        }
+
+        .role-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            margin-left: 5px;
+        }
+
+        .role-badge.admin {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .role-badge.user {
+            background: #d4edda;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <div class="register-container">
+        <div class="register-card">
+
+
+            <!-- Logo -->
+
+
+            <!-- Title -->
+            <h1 class="register-title">Đăng ký tài khoản</h1>
+            <p class="register-subtitle">
+                Tạo tài khoản để sử dụng hệ thống điểm danh
+            </p>
+
+            <!-- Error message -->
+            {% if error %}
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-circle me-2"></i>{{ error }}
+            </div>
+            {% endif %}
+
+            <!-- Google Sign-In (dùng chung handler với login) -->
+            <div id="g_id_onload"
+                 data-client_id="{{ google_client_id }}"
+                 data-callback="handleGoogleRegister"
+                 data-auto_prompt="false">
+            </div>
+            <button class="social-btn google" onclick="triggerGoogleRegister()">
+                <span class="icon">
+                    <svg width="20" height="20" viewBox="0 0 48 48">
+                        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                    </svg>
+                </span>
+                <span class="text">Đăng ký với Google</span>
+            </button>
+
+            <!-- Divider -->
+            <div class="divider">
+                <span>HOẶC ĐĂNG KÝ VỚI</span>
+            </div>
+
+            <!-- Register Form -->
+            <form method="post" id="registerForm">
+                <div class="form-group">
+                    <label for="username">
+                    Tên đăng nhập
+                    </label>
+                    <input type="text" class="form-control" id="username" name="username" 
+                           placeholder="Ít nhất 3 ký tự" required minlength="3" autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" class="form-control" id="email" name="email"
+                           placeholder="email@example.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">
+                        Mật khẩu
+                    </label>
+                    <input type="password" class="form-control" id="password" name="password" 
+                           placeholder="Ít nhất 6 ký tự" required minlength="6">
+                    <button type="button" class="password-toggle" onclick="togglePassword('password', 'toggleIcon1')">
+                        <i class="fas fa-eye" id="toggleIcon1"></i>
+                    </button>
+                    <div class="password-requirements" id="passwordReq">
+                        Mật khẩu phải có ít nhất 6 ký tự
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmPassword">
+                        Xác nhận mật khẩu
+                    </label>
+                    <input type="password" class="form-control" id="confirmPassword" 
+                           placeholder="Nhập lại mật khẩu" required>
+                    <button type="button" class="password-toggle" onclick="togglePassword('confirmPassword', 'toggleIcon2')">
+                        <i class="fas fa-eye" id="toggleIcon2"></i>
+                    </button>
+                    <div class="password-requirements" id="confirmReq" style="display: none;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="role">
+                        Vai trò
+                    </label>
+                    <select class="form-select" id="role" name="role">
+                        <option value="user"> Người dùng (User)</option>
+                        <option value="admin"> Quản trị viên (Admin)</option>
+                    </select>
+                    <div id="roleDescription" class="password-requirements">
+                        <i class="fas fa-info-circle me-1"></i>User: Điểm danh, xem records | Admin: Toàn quyền
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-register" id="submitBtn">
+                    Đăng ký
+                </button>
+            </form>
+
+            <!-- Footer Links -->
+            <div class="footer-links">
+                <p>Đã có tài khoản? <a href="/login">Đăng nhập</a></p>
+            </div>
+
+            <!-- Terms -->
+            <p class="terms">
+                Bằng việc đăng ký, bạn đồng ý với
+                <a href="#">điều khoản sử dụng</a> và 
+                <a href="#">chính sách bảo mật</a> của chúng tôi.
+            </p>
+        </div>
+    </div>
+
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>
+        function handleGoogleRegister(response) {
+            fetch('/auth/google', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({credential: response.credential})
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) window.location.href = data.redirect;
+                else alert(data.error || 'Đăng ký Google thất bại');
+            })
+            .catch(err => alert('Lỗi kết nối: ' + err.message));
+        }
+
+        function triggerGoogleRegister() {
+            if (typeof google !== 'undefined' && google.accounts) {
+                google.accounts.id.prompt();
+            } else {
+                alert('Google Sign-In chưa sẵn sàng. Vui lòng thử lại.');
+            }
+        }
+
+        const passwordInput = document.getElementById('password');
+        const confirmInput = document.getElementById('confirmPassword');
+        const passwordReq = document.getElementById('passwordReq');
+        const confirmReq = document.getElementById('confirmReq');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // Toggle password visibility
+        function togglePassword(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        // Validate password length
+        passwordInput.addEventListener('input', function() {
+            if (this.value.length >= 6) {
+                passwordReq.innerHTML = '<i class="fas fa-check-circle me-1"></i>Mật khẩu hợp lệ';
+                passwordReq.classList.add('valid');
+                passwordReq.classList.remove('invalid');
+                this.classList.remove('is-invalid');
+            } else if (this.value.length > 0) {
+                passwordReq.innerHTML = '<i class="fas fa-times-circle me-1"></i>Cần thêm ' + (6 - this.value.length) + ' ký tự nữa';
+                passwordReq.classList.add('invalid');
+                passwordReq.classList.remove('valid');
+            } else {
+                passwordReq.innerHTML = '<i class="fas fa-info-circle me-1"></i>Mật khẩu phải có ít nhất 6 ký tự';
+                passwordReq.classList.remove('valid', 'invalid');
+            }
+            validateConfirmPassword();
+        });
+
+        // Validate confirm password
+        function validateConfirmPassword() {
+            if (confirmInput.value.length > 0) {
+                confirmReq.style.display = 'block';
+                if (confirmInput.value === passwordInput.value) {
+                    confirmReq.innerHTML = '<i class="fas fa-check-circle me-1"></i>Mật khẩu khớp';
+                    confirmReq.classList.add('valid');
+                    confirmReq.classList.remove('invalid');
+                    confirmInput.classList.remove('is-invalid');
+                } else {
+                    confirmReq.innerHTML = '<i class="fas fa-times-circle me-1"></i>Mật khẩu không khớp';
+                    confirmReq.classList.add('invalid');
+                    confirmReq.classList.remove('valid');
+                    confirmInput.classList.add('is-invalid');
+                }
+            } else {
+                confirmReq.style.display = 'none';
+            }
+        }
+
+        confirmInput.addEventListener('input', validateConfirmPassword);
+
+        // Form validation before submit
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            if (passwordInput.value !== confirmInput.value) {
+                e.preventDefault();
+                alert('Mật khẩu xác nhận không khớp!');
+                confirmInput.focus();
+                return false;
+            }
+
+            if (passwordInput.value.length < 6) {
+                e.preventDefault();
+                alert('Mật khẩu phải có ít nhất 6 ký tự!');
+                passwordInput.focus();
+                return false;
+            }
+
+            // Show loading state
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang đăng ký...';
+            submitBtn.disabled = true;
+        });
+
+        // Role description update
+        document.getElementById('role').addEventListener('change', function() {
+            const desc = document.getElementById('roleDescription');
+            if (this.value === 'admin') {
+                desc.innerHTML = '<i class="fas fa-crown me-1" style="color: #ffc107;"></i>Admin có toàn quyền: Train model, xóa users, quản lý sinh viên';
+            } else {
+                desc.innerHTML = '<i class="fas fa-info-circle me-1"></i>User: Điểm danh, xem records | Admin: Toàn quyền';
+            }
+        });
+    </script>
+</body>
+</html>

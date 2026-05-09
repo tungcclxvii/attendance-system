@@ -1,0 +1,21 @@
+# === Core (bắt buộc - app sẽ không chạy nếu thiếu) ===
+flask>=2.3.0
+flask-cors>=4.0.0
+werkzeug>=2.3.0
+numpy>=1.24.0
+
+# === Face Recognition (cần cho nhận diện khuôn mặt) ===
+opencv-python>=4.8.0
+deepface>=0.0.79
+faiss-cpu>=1.7.4
+
+# === YOLO Face Detection ===
+ultralytics>=8.0.0
+
+# === Cho models.py (backup face detection) ===
+mediapipe>=0.10.0
+scikit-learn>=1.3.0
+
+# === Auth module ===
+PyJWT>=2.8.0
+google-auth>=2.0.0

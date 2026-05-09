@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Điểm danh - Attendance System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background: #f5f6fa; min-height: 100vh; }
+        .header {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+        }
+        .card { border: none; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); }
+        .status-btn { min-width: 80px; }
+        .status-present { background: #28a745; color: white; }
+        .status-absent { background: #dc3545; color: white; }
+        .status-late { background: #ffc107; color: black; }
+        .status-excused { background: #17a2b8; color: white; }
+        video { width: 100%; max-width: 480px; border-radius: 10px; }
+        .recognized-card {
+            animation: fadeIn 0.3s;
+            border-left: 4px solid #28a745;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .session-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        .model-status {
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .model-ready { background: #d4edda; color: #155724; }
+        .model-not-ready { background: #f8d7da; color: #721c24; }
+        .status-msg {
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="mb-0">Điểm danh buổi học</h5>
+        </div>
+        <a href="/courses" class="btn btn-outline-light btn-sm">
+            <i class="fas fa-arrow-left me-1"></i>Quay lại
+        </a>
+    </div>
+
+    <div class="container">
+        <!-- Model Status Alert -->
+        <div id="modelStatusAlert" class="alert alert-info mb-3" style="display: none;">
+            <i class="fas fa-info-circle me-2"></i>
+            <span id="modelStatusText">Đang kiểm tra model...</span>
+        </div>
+
+        <!-- Chọn buổi học -->
+        <div class="card p-4 mb-4" id="selectSessionCard">
+            <h5>Chọn buổi học để điểm danh</h5>
+            <div class="row g-3 mt-2">
+                <div class="col-md-6">
+                    <label class="form-label">Học phần <span class="text-danger">*</span></label>
+                    <select class="form-select" id="courseSelect">
+                        <option value="">-- Đang tải học phần... --</option>
+                    </select>
+                    <small class="text-muted" id="courseHint"></small>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Buổi học <span class="text-danger">*</span></label>
+                    <select class="form-select" id="sessionSelect" disabled>
+                        <option value="">-- Chọn học phần trước --</option>
+                    </select>
+                    <small class="text-muted" id="sessionHint"></small>
+                </div>
+            </div>
+            <div class="mt-3">
+                <button class="btn btn-success" id="loadSessionBtn" disabled onclick="loadSelectedSession()">
+                    Bắt đầu điểm danh
+                </button>
+            </div>
+        </div>
+
+        <!-- Session Info -->
+        <div class="session-info" id="sessionInfo" style="display: none;">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h4 id="sessionTitle">Buổi học #1</h4>
+                    <p class="mb-0">
+                        <span id="sessionCourse">Học phần</span> • 
+                        <span id="sessionDate">Ngày</span>
+                    </p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <span class="badge bg-light text-dark fs-5" id="attendanceCount">0/0</span>
+                    <small class="d-block text-white-50">đã điểm danh</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4" id="attendanceContent" style="display: none;">
+            <!-- Camera điểm danh -->
+            <div class="col-lg-5">
+                <div class="card p-3">
+                    <h5><i class="fas fa-camera me-2"></i>Điểm danh bằng camera</h5>
+                    
+                    <!-- Model Status -->
+                    <div id="modelStatus" class="model-status model-not-ready mb-3">
+                        <i class="fas fa-spinner fa-spin me-1"></i>Đang kiểm tra model...
+                    </div>
+                    
+                    <div class="text-center my-3">
+                        <video id="video" autoplay muted playsinline style="display:none;"></video>
+                        <div id="cameraPlaceholder" class="bg-light p-5 rounded">
+                            <i class="fas fa-video fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">Camera chưa bật</p>
+                        </div>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-success" id="startCameraBtn" onclick="startCamera()">
+                            <i class="fas fa-play me-1"></i>Bật camera
+                        </button>
+                        <button class="btn btn-danger" id="stopCameraBtn" onclick="stopCamera()" style="display:none;">
+                            <i class="fas fa-stop me-1"></i>Dừng camera
+                        </button>
+                    </div>
+                    
+                    <!-- Recognized students -->
+                    <div class="mt-4">
+                        <h6>Vừa nhận diện:</h6>
+                        <div id="recognizedList">
+                            <p class="text-muted small">Chưa có sinh viên nào được nhận diện</p>
+                        </div>
+                    </div>
+                    
+                    <div id="statusMsg" class="status-msg mt-2" style="display:none;"></div>
+                </div>
+            </div>
+
+            <!-- Danh sách điểm danh -->
+            <div class="col-lg-7">
+                <div class="card p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0"><i class="fas fa-list me-2"></i>Danh sách lớp</h5>
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary me-1" onclick="refreshAttendance()">
+                                <i class="fas fa-sync-alt"></i> Làm mới
+                            </button>
+                            <button class="btn btn-sm btn-outline-success" onclick="markAllPresent()">
+                                Tất cả có mặt
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Thông báo nếu không có sinh viên -->
+                    <div id="noStudentsAlert" class="alert alert-warning" style="display: none;">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Chưa có sinh viên trong lớp học phần này!</strong>
+                        <p class="mb-0 mt-2">Vui lòng thêm sinh viên vào học phần tại <a href="/courses">Quản lý học phần</a></p>
+                    </div>
+                    
+                    <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                        <table class="table table-hover">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Mã SV</th>
+                                    <th>Họ tên</th>
+                                    <th>Trạng thái</th>
+                                    <th>Giờ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendanceList"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentSessionId = null;
+        let currentCourseId = null;
+        let stream = null;
+        let recognitionInterval = null;
+        let recognizedIds = new Set();
+        let modelReady = false;
+
+        function debugLog(msg) { console.log('[DEBUG]', msg); }
+
+        function showStatus(msg, type = 'info') {
+            const el = document.getElementById('statusMsg');
+            const classes = { info: 'alert-info', success: 'alert-success', warning: 'alert-warning', danger: 'alert-danger' };
+            el.className = `status-msg alert ${classes[type] || 'alert-info'} mt-2 mb-0`;
+            el.innerHTML = msg;
+            el.style.display = 'block';
+        }
+
+        function clearStatus() {
+            const el = document.getElementById('statusMsg');
+            el.style.display = 'none';
+        }
+
+        // Load courses on page load
+        document.addEventListener('DOMContentLoaded', async () => {
+            debugLog('Page loaded, initializing...');
+            
+            // Check URL param
+            const urlParams = new URLSearchParams(window.location.search);
+            const sessionId = urlParams.get('session_id');
+            
+            // Load courses first
+            await loadCourses();
+            
+            // Check model status
+            await checkModelStatus();
+            
+            if (sessionId) {
+                debugLog(`Loading session from URL: ${sessionId}`);
+                loadSessionById(sessionId);
+            }
+        });
+
+        async function checkModelStatus() {
+            try {
+                const res = await fetch('/train_status');
+                const data = await res.json();
+                
+                const statusDiv = document.getElementById('modelStatus');
+                
+                if (data.progress === 100 && !data.running) {
+                    modelReady = true;
+                    statusDiv.className = 'model-status model-ready mb-3';
+                    statusDiv.innerHTML = '<i class="fas fa-check-circle me-1"></i>Model đã sẵn sàng nhận diện';
+                    debugLog('Model is ready');
+                } else if (data.running) {
+                    modelReady = false;
+                    statusDiv.className = 'model-status model-not-ready mb-3';
+                    statusDiv.innerHTML = `<i class="fas fa-spinner fa-spin me-1"></i>Đang train model (${data.progress}%)...`;
+                    debugLog(`Model training: ${data.progress}%`);
+                } else {
+                    modelReady = false;
+                    statusDiv.className = 'model-status model-not-ready mb-3';
+                    statusDiv.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i>Model chưa được train. <a href="/dashboard">Train ngay</a>';
+                    debugLog('Model not trained');
+                }
+            } catch (err) {
+                debugLog(`Check model error: ${err.message}`);
+            }
+        }
+
+        async function loadCourses() {
+            const select = document.getElementById('courseSelect');
+            const hint = document.getElementById('courseHint');
+            
+            try {
+                debugLog('Loading courses...');
+                const res = await fetch('/api/courses');
+                
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+                
+                const data = await res.json();
+                debugLog(`Loaded ${data.courses?.length || 0} courses`);
+                
+                if (!data.courses || data.courses.length === 0) {
+                    select.innerHTML = '<option value="">-- Chưa có học phần nào --</option>';
+                    hint.textContent = 'Vui lòng tạo học phần tại mục Quản lý học phần';
+                    hint.className = 'text-danger';
+                    return;
+                }
+                
+                select.innerHTML = '<option value="">-- Chọn học phần --</option>' +
+                    data.courses.map(c => 
+                        `<option value="${c.id}" data-name="${c.course_name}">${c.course_code} - ${c.course_name}</option>`
+                    ).join('');
+                
+                hint.textContent = `Có ${data.courses.length} học phần`;
+                hint.className = 'text-success';
+                
+            } catch (err) {
+                debugLog(`Load courses error: ${err.message}`);
+                select.innerHTML = '<option value="">-- Lỗi tải học phần --</option>';
+                hint.textContent = 'Lỗi: ' + err.message;
+                hint.className = 'text-danger';
+            }
+        }
+
+        document.getElementById('courseSelect').addEventListener('change', async function() {
+            const courseId = this.value;
+            const sessionSelect = document.getElementById('sessionSelect');
+            const sessionHint = document.getElementById('sessionHint');
+            const loadBtn = document.getElementById('loadSessionBtn');
+            
+            currentCourseId = courseId;
+            loadBtn.disabled = true;
+            
+            if (!courseId) {
+                sessionSelect.disabled = true;
+                sessionSelect.innerHTML = '<option value="">-- Chọn học phần trước --</option>';
+                sessionHint.textContent = '';
+                return;
+            }
+
+            try {
+                debugLog(`Loading sessions for course ${courseId}...`);
+                sessionSelect.innerHTML = '<option value="">-- Đang tải... --</option>';
+                
+                const res = await fetch(`/api/sessions?course_id=${courseId}`);
+                
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+                
+                const data = await res.json();
+                debugLog(`Loaded ${data.sessions?.length || 0} sessions`);
+                
+                if (!data.sessions || data.sessions.length === 0) {
+                    sessionSelect.disabled = true;
+                    sessionSelect.innerHTML = '<option value="">-- Chưa có buổi học --</option>';
+                    sessionHint.textContent = 'Vui lòng tạo buổi học trong Quản lý học phần';
+                    sessionHint.className = 'text-warning';
+                    return;
+                }
+                
+                sessionSelect.disabled = false;
+                sessionSelect.innerHTML = '<option value="">-- Chọn buổi học --</option>' +
+                    data.sessions.map(s => 
+                        `<option value="${s.id}">Buổi ${s.session_number} - ${s.session_date}${s.topic ? ' (' + s.topic + ')' : ''}</option>`
+                    ).join('');
+                
+                sessionHint.textContent = `Có ${data.sessions.length} buổi học`;
+                sessionHint.className = 'text-success';
+                
+            } catch (err) {
+                debugLog(`Load sessions error: ${err.message}`);
+                sessionSelect.disabled = true;
+                sessionSelect.innerHTML = '<option value="">-- Lỗi tải buổi học --</option>';
+                sessionHint.textContent = 'Lỗi: ' + err.message;
+                sessionHint.className = 'text-danger';
+            }
+        });
+
+        document.getElementById('sessionSelect').addEventListener('change', function() {
+            const loadBtn = document.getElementById('loadSessionBtn');
+            loadBtn.disabled = !this.value;
+        });
+
+        function loadSelectedSession() {
+            const sessionId = document.getElementById('sessionSelect').value;
+            if (sessionId) {
+                loadAttendance(sessionId);
+            }
+        }
+
+        async function loadSessionById(sessionId) {
+            try {
+                debugLog(`Loading session by ID: ${sessionId}`);
+                const res = await fetch(`/api/attendance/${sessionId}`);
+                const data = await res.json();
+                
+                if (data.session) {
+                    // Set course select
+                    const courseSelect = document.getElementById('courseSelect');
+                    courseSelect.value = data.session.course_id;
+                    currentCourseId = data.session.course_id;
+                    
+                    // Trigger change to load sessions
+                    await courseSelect.dispatchEvent(new Event('change'));
+                    
+                    // Wait a bit for sessions to load
+                    setTimeout(() => {
+                        document.getElementById('sessionSelect').value = sessionId;
+                        loadAttendance(sessionId);
+                    }, 500);
+                }
+            } catch (err) {
+                debugLog(`Load session by ID error: ${err.message}`);
+            }
+        }
+
+        async function loadAttendance(sessionId) {
+            currentSessionId = sessionId;
+            debugLog(`Loading attendance for session ${sessionId}...`);
+            
+            try {
+                const res = await fetch(`/api/attendance/${sessionId}`);
+                const data = await res.json();
+                
+                if (!res.ok) {
+                    throw new Error(data.error || 'Unknown error');
+                }
+                
+                debugLog(`Session: ${data.session.session_number}, Students: ${data.attendance.length}`);
+                
+                // Show session info
+                document.getElementById('sessionInfo').style.display = 'block';
+                document.getElementById('sessionTitle').textContent = 
+                    `Buổi ${data.session.session_number}: ${data.session.topic || 'Không có chủ đề'}`;
+                document.getElementById('sessionCourse').textContent = 
+                    `${data.session.course_code} - ${data.session.course_name}`;
+                document.getElementById('sessionDate').textContent = data.session.session_date;
+                
+                // Show attendance content
+                document.getElementById('attendanceContent').style.display = 'flex';
+                
+                // Check if no students
+                if (data.attendance.length === 0) {
+                    document.getElementById('noStudentsAlert').style.display = 'block';
+                    document.getElementById('attendanceList').innerHTML = '';
+                    document.getElementById('attendanceCount').textContent = '0/0';
+                    debugLog('No students in this session');
+                    return;
+                }
+                
+                document.getElementById('noStudentsAlert').style.display = 'none';
+                
+                // Update attendance count
+                const presentCount = data.attendance.filter(a => a.status === 'present').length;
+                document.getElementById('attendanceCount').textContent = 
+                    `${presentCount}/${data.attendance.length}`;
+                
+                // Render attendance list
+                const tbody = document.getElementById('attendanceList');
+                tbody.innerHTML = data.attendance.map((a, i) => `
+                    <tr id="row-${a.student_id}" class="${a.status === 'present' ? 'table-success' : ''}">
+                        <td>${i + 1}</td>
+                        <td>${a.student_code || '-'}</td>
+                        <td>${a.name}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn status-btn ${a.status === 'present' ? 'status-present' : 'btn-outline-success'}"
+                                        onclick="markStatus(${a.student_id}, 'present')">
+                                    Có
+                                </button>
+                                <button class="btn status-btn ${a.status === 'absent' ? 'status-absent' : 'btn-outline-danger'}"
+                                        onclick="markStatus(${a.student_id}, 'absent')">
+                                    Vắng
+                                </button>
+                                <button class="btn status-btn ${a.status === 'late' ? 'status-late' : 'btn-outline-warning'}"
+                                        onclick="markStatus(${a.student_id}, 'late')">
+                                    Muộn
+                                </button>
+                            </div>
+                        </td>
+                        <td class="small text-muted">${a.check_in_time ? new Date(a.check_in_time).toLocaleTimeString('vi-VN') : '-'}</td>
+                    </tr>
+                `).join('');
+                
+                debugLog(`Rendered ${data.attendance.length} students`);
+                
+            } catch (err) {
+                debugLog(`Load attendance error: ${err.message}`);
+                alert('Lỗi: ' + err.message);
+            }
+        }
+
+        function refreshAttendance() {
+            if (currentSessionId) {
+                loadAttendance(currentSessionId);
+            }
+        }
+
+        async function markStatus(studentId, status) {
+            debugLog(`Marking ${studentId} as ${status}`);
+            
+            const formData = new FormData();
+            formData.append('session_id', currentSessionId);
+            formData.append('student_id', studentId);
+            formData.append('status', status);
+
+            try {
+                const res = await fetch('/api/attendance/mark', { method: 'POST', body: formData });
+                
+                if (!res.ok) {
+                    const data = await res.json();
+                    throw new Error(data.error || 'Unknown error');
+                }
+                
+                loadAttendance(currentSessionId);
+            } catch (err) {
+                debugLog(`Mark status error: ${err.message}`);
+                alert('Lỗi: ' + err.message);
+            }
+        }
+
+        async function markAllPresent() {
+            if (!confirm('Đánh dấu tất cả sinh viên có mặt?')) return;
+            
+            const rows = document.querySelectorAll('#attendanceList tr');
+            debugLog(`Marking all ${rows.length} students as present`);
+            
+            for (const row of rows) {
+                const studentId = row.id.replace('row-', '');
+                if (studentId) {
+                    await markStatus(studentId, 'present');
+                }
+            }
+        }
+
+        // Camera functions
+        async function startCamera() {
+            if (!modelReady) {
+                if (!confirm('Model chưa được train. Bạn vẫn có thể điểm danh thủ công. Tiếp tục bật camera?')) {
+                    return;
+                }
+            }
+            
+            try {
+                debugLog('Starting camera...');
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+                });
+                
+                const video = document.getElementById('video');
+                video.srcObject = stream;
+                video.style.display = 'block';
+                document.getElementById('cameraPlaceholder').style.display = 'none';
+                document.getElementById('startCameraBtn').style.display = 'none';
+                document.getElementById('stopCameraBtn').style.display = 'block';
+                
+                showStatus('<i class="fas fa-circle-notch fa-spin me-1"></i>Đang quét khuôn mặt...', 'info');
+
+                // Start recognition loop
+                recognitionInterval = setInterval(captureAndRecognize, 1000);
+                
+            } catch (err) {
+                debugLog(`Camera error: ${err.message}`);
+                alert('Lỗi camera: ' + err.message);
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(t => t.stop());
+                stream = null;
+            }
+            if (recognitionInterval) {
+                clearInterval(recognitionInterval);
+                recognitionInterval = null;
+            }
+            
+            document.getElementById('video').style.display = 'none';
+            document.getElementById('cameraPlaceholder').style.display = 'block';
+            document.getElementById('startCameraBtn').style.display = 'block';
+            document.getElementById('stopCameraBtn').style.display = 'none';
+        }
+
+        // Cooldown tracking - mỗi sinh viên chỉ được nhận diện lại sau 30s
+        const cooldownMap = new Map(); // student_id -> timestamp
+        const COOLDOWN_MS = 30000; // 30 giây
+
+        function isOnCooldown(studentId) {
+            const lastTime = cooldownMap.get(studentId);
+            if (!lastTime) return false;
+            return (Date.now() - lastTime) < COOLDOWN_MS;
+        }
+
+        function setCooldown(studentId) {
+            cooldownMap.set(studentId, Date.now());
+        }
+
+        function getRemainingCooldown(studentId) {
+            const lastTime = cooldownMap.get(studentId);
+            if (!lastTime) return 0;
+            const remaining = COOLDOWN_MS - (Date.now() - lastTime);
+            return remaining > 0 ? Math.ceil(remaining / 1000) : 0;
+        }
+
+        let _recognizing = false;
+        async function captureAndRecognize() {
+            if (_recognizing) return;
+            if (!currentSessionId) {
+                debugLog('No session selected, skipping recognition');
+                return;
+            }
+            
+            const video = document.getElementById('video');
+            if (!video.videoWidth || !video.videoHeight) {
+                debugLog('Video not ready');
+                return;
+            }
+            
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+            
+            const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.7));
+            
+            const formData = new FormData();
+            formData.append('session_id', currentSessionId);
+            formData.append('image', blob, 'capture.jpg');
+
+            _recognizing = true;
+            try {
+                const res = await fetch('/api/attendance/mark_face', { method: 'POST', body: formData });
+                const data = await res.json();
+
+                // Bận / lỗi hệ thống
+                if (res.status === 429) return; // busy, bỏ qua
+
+                if (data.error) {
+                    if (data.error.includes('Model') || data.error.includes('train')) {
+                        showStatus('<i class="fas fa-exclamation-triangle me-1"></i>Model chưa được train. <a href="/dashboard">Train ngay</a>', 'warning');
+                    } else if (data.error.includes('YOLO')) {
+                        showStatus('<i class="fas fa-times-circle me-1"></i>Lỗi tải model nhận diện.', 'danger');
+                    } else if (data.unknown) {
+                        showStatus('<i class="fas fa-user-times me-1"></i>Khuôn mặt không có trong hệ thống.', 'warning');
+                    } else if (data.error.includes('khuon mat') || data.error.includes('phat hien')) {
+                        showStatus('<i class="fas fa-search me-1"></i>Không tìm thấy khuôn mặt, hãy nhìn thẳng vào camera.', 'info');
+                    }
+                    return;
+                }
+
+                if (!data.recognized) return;
+
+                const studentId = data.student_id;
+
+                // Đã điểm danh rồi
+                if (data.already_marked) {
+                    showStatus(`<i class="fas fa-info-circle me-1"></i><strong>${data.name}</strong> đã điểm danh trước đó.`, 'info');
+                    if (!recognizedIds.has(studentId)) {
+                        recognizedIds.add(studentId);
+                        const list = document.getElementById('recognizedList');
+                        list.innerHTML = `
+                            <div class="card p-2 mb-2 border-info">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-info-circle text-info me-2"></i>
+                                    <div>
+                                        <strong>${data.name}</strong>
+                                        <small class="text-info d-block">Đã điểm danh trước đó</small>
+                                    </div>
+                                </div>
+                            </div>
+                        ` + list.innerHTML;
+                    }
+                    return;
+                }
+
+                if (isOnCooldown(studentId)) return;
+
+                // Nhận ra mặt nhưng không ở trong lớp này
+                if (data.not_enrolled) {
+                    showStatus(`<i class="fas fa-user-slash me-1"></i><strong>${data.name}</strong> không có trong danh sách lớp.`, 'warning');
+                    if (!recognizedIds.has(`not_enrolled_${studentId}`)) {
+                        recognizedIds.add(`not_enrolled_${studentId}`);
+                        setCooldown(studentId);
+                        const list = document.getElementById('recognizedList');
+                        list.innerHTML = `
+                            <div class="card p-2 mb-2 border-warning">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-user-slash text-warning me-2"></i>
+                                    <div>
+                                        <strong>${data.name}</strong>
+                                        <small class="text-warning d-block">${data.student_code || ''} — Không có trong danh sách lớp</small>
+                                    </div>
+                                </div>
+                            </div>
+                        ` + list.innerHTML;
+                    }
+                    return;
+                }
+
+                // Điểm danh thành công
+                if (data.marked) {
+                    setCooldown(studentId);
+                    recognizedIds.add(studentId);
+
+                    showStatus(`<i class="fas fa-check-circle me-1"></i>Điểm danh thành công: <strong>${data.name}</strong>`, 'success');
+
+                    const list = document.getElementById('recognizedList');
+                    list.innerHTML = `
+                        <div class="card recognized-card p-2 mb-2">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <div>
+                                    <strong>${data.name}</strong>
+                                    <small class="text-muted d-block">${data.student_code || ''} • ${Math.round(data.confidence * 100)}%</small>
+                                </div>
+                            </div>
+                        </div>
+                    ` + list.innerHTML;
+
+                    loadAttendance(currentSessionId);
+
+                    // Tắt camera sau 2 giây để người tiếp theo điểm danh
+                    setTimeout(() => {
+                        stopCamera();
+                        clearStatus();
+                    }, 2000);
+                }
+            } catch (err) {
+                debugLog(`Recognition error: ${err.message}`);
+            } finally {
+                _recognizing = false;
+            }
+        }
+
+        // Cleanup on page leave
+        window.addEventListener('beforeunload', stopCamera);
+    </script>
+</body>
+</html>
